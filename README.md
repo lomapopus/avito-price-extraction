@@ -56,3 +56,23 @@ DATA="$HOME/Downloads/Данные_для_кандидатов"
 ```sh
 .venv/bin/python -u hybrid.py "$DATA" --submit answer_hybrid.csv
 ```
+
+## Синтетика и Cross-Encoder для услуг
+
+Сначала выполните установку зависимостей и оценку гибрида из [раздела RuBERT](#эксперимент-с-rubert). Для сравнения нужны `artifacts/hybrid_val.csv` и `artifacts/baseline_val.npy`. Они создаются при запуске `hybrid.py` без флага отправки. Отдельная проверка генератора на пяти частях train работает с базовыми зависимостями и не требует весов.
+
+```sh
+DATA="$HOME/Downloads/Данные_для_кандидатов"
+.venv/bin/python -u check_augmentation.py "$DATA"
+sh download_base.sh
+.venv/bin/python -u cross_encoder.py "$DATA" --device mps --seeds 42 43 44
+.venv/bin/python service_blend.py "$DATA" --seeds 42 43 44
+.venv/bin/python compare.py "$DATA" artifacts/services/real_val.csv artifacts/services/augmented_val.csv
+.venv/bin/python compare.py "$DATA" artifacts/hybrid_val.csv artifacts/services/mix_augmented_val.csv
+```
+
+[Генератор](augmentation.py) использует шаблоны и замены единственной однозначной цены в тренировочных диалогах. Для [пяти разбиений](check_augmentation.py) синтетика строится заново внутри обучающей части. Искусственные чаты не входят в оценку качества.
+
+[Подготовка пар](service_pairs.py) выделяет сумму и контекст обеих сторон. [Cross-Encoder](cross_encoder.py) подаёт их совместно на вход [RuBERT-base](https://huggingface.co/DeepPavlov/rubert-base-cased). Команда скачивания закрепляет ревизию и сверяет SHA-256 перед локальной загрузкой весов. Для CPU уберите `--device mps`. Кэш первых 11 слоёв в `artifacts/services/hidden.safetensors` занимает около 585 МиБ. Повторный запуск проверяет соответствие кэша входам и весам.
+
+[Смешивание оценок](service_blend.py) проверяет добавление новой модели к базовой только для услуг. Параметр `--seeds` задаёт одинаковые номера запусков в обоих скриптах. Без него применяется только 42. Примеры для проверки записываются в `artifacts/services/synthetic_services.csv`, среди них есть преобразованные чаты из train. Прогнозы для val и веса остаются в `artifacts/services/`. Эксперимент не читает test и не перезаписывает готовые файлы для Stepik.

@@ -46,6 +46,7 @@ def main():
     test = read_data(args.data, "test") if args.submit else []
     batch = Batch(val + test)
     base = train_model(train, batch)
+    np.save(ROOT / "baseline_val.npy", base[batch.group < len(val)])
     tokenizer = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
     corpus = Corpus(batch.chats, tokenizer)
     prob = infer(restore(args.device), corpus, args.device)
