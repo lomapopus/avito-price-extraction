@@ -6,8 +6,8 @@ import re
 _SPACE = r"[^\S\r\n]*"
 _SKIP = re.compile(r"<[A-Z_]+(?:-#\d+)?>|\\u[0-9a-fA-F]{4}")
 _NUMBER = (
-    r"\d+(?:(?:[ \xa0\u202f]|[ ]?[.,:])\d{3}(?!\d)|[ ]?[.,][ ]000(?!\d))*"
-    r"(?:[ ]?[.,]\d{1,2}(?!\d))?"
+    r"\d+(?:(?:[ \xa0\u202f]|[ ]?[.,:'\u2019])\d{3}(?!\d)|[ ]?[.,][ ]000(?!\d))*"
+    r"(?:[ ]?[.,'\u2019]\d{1,2}(?!\d))?"
 )
 _MILLION = r"(?:миллион|милион|мильон|лям|лимон)(?:а|ов)?|млн|миль?|мл|м|кк"
 _THOUSAND = r"т[ыи]сяч[аиуе]?|тыщ[аиу]?|тысч?|ты[чм]|тсч|тис(?:ич)?|тыр|тч?|[кk]"
@@ -44,8 +44,15 @@ _WORDS = re.compile(
     rf"\b(?:{_CARDINAL})\b(?:[ \xa0]+(?:{_CARDINAL})\b)*(?:{_SUFFIX})?",
     re.I | re.X,
 )
-_RATE = re.compile(r"/[ ]*(?:час|мес(?:яц)?|м2|кг)\b", re.I)
+_RATE = re.compile(
+    r"/[ ]*(?:час|мес(?:яц)?|м2|кг)\b|[ ]+в[ ]+(?:месяц|мес|сутки)\b|[ ]*\+[ ]*ку\b",
+    re.I,
+)
 _ABBR = re.compile(r"(?:руб|тыс|млн|мил|т|р)$", re.I)
+_REDUNDANT_THOUSAND = re.compile(
+    rf"(\d(?:[ \xa0\u202f.,:'\u2019]?\d){{4,}}){_SPACE}(?:{_THOUSAND})\.?",
+    re.I,
+)
 
 
 def extract(text: str) -> list[tuple[int, int]]:
@@ -66,7 +73,9 @@ def extract(text: str) -> list[tuple[int, int]]:
             candidates.append((start, unit.end()))
         if masked.startswith(".", end) and _ABBR.search(masked[start:end]):
             candidates.append((start, end + 1))
+        if m := _REDUNDANT_THOUSAND.fullmatch(masked[start:end]):
+            candidates.append((start, start + m.end(1)))
         if not masked[start].isdigit():
             digits = re.search(r"\d", masked[start:end])
             candidates.append((start + digits.start(), end))
-    return sorted(candidates)
+    return sorted(set(candidates))

@@ -5,3 +5,14 @@ catboost_info/
 .DS_Store
 
 artifacts/
+data/
+out/
+*.npy
+*.npz
+*.pt
+*.bin
+*.safetensors
+*.zip
+*.json.gz
+.env
+*.pyc

@@ -39,3 +39,10 @@ class SpanTests(unittest.TestCase):
     def test_ambiguous_units(self):
         self.assertEqual(self.fragments("900 руб."), ["900 руб", "900 руб."])
         self.assertEqual(self.fragments("600₽/час"), ["600₽", "600₽/час"])
+        self.assertEqual(self.fragments("за 50 в месяц?"), ["50", "50 в месяц"])
+        self.assertEqual(self.fragments("за 27+ ку?"), ["27", "27+ ку"])
+
+    def test_apostrophe_and_redundant_thousand(self):
+        self.assertEqual(self.fragments("За 1’850 отдадите?"), ["1’850"])
+        self.assertEqual(self.fragments("За 1'5?"), ["1'5"])
+        self.assertEqual(self.fragments("за 300 000 т отдашь"), ["300 000", "300 000 т"])

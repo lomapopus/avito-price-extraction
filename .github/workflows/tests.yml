@@ -1,0 +1,29 @@
+name: CPU checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Run standalone demo
+        run: |
+          python -m pip install -r requirements.txt
+          python demo.py
+      - name: Run offline tests
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: |
+          python -m pip install -r requirements-nlp.txt
+          python -m pip check
+          python -m unittest discover -v
